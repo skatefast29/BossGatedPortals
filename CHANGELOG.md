@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.3
+
+- Fixed a memory leak: with some mods installed, memory use slowly grew the longer you played.
+
 ## 1.3.2
 
 - AdventureBackpacks 2.4.5 added code to support this mod, which clashed with it: a backpack holding ore

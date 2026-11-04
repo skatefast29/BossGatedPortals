@@ -170,10 +170,12 @@ namespace BossGatedPortals
         private static bool IsBypassing(Player player) =>
             Settings.AdminBypass.Value && player == Player.m_localPlayer && SynchronizationManager.Instance.PlayerIsAdmin;
 
-        // Prefab name per item type. Every item of a type shares one SharedData, and the inventory grid asks
-        // about every slot every frame: Unity builds a new string for each .name read, so read it once per type.
-        private static readonly Dictionary<ItemDrop.ItemData.SharedData, string> prefabNames =
-            new Dictionary<ItemDrop.ItemData.SharedData, string>();
+        // Prefab name per SharedData. The inventory grid asks about every slot every frame and Unity builds a
+        // new string for each .name read, so read it once. Some mods give items their own SharedData copies,
+        // made and dropped all the time: a weak table forgets a copy once nothing else uses it (a plain
+        // Dictionary kept every copy forever: 280,000 entries in one evening, 1.3.2).
+        private static readonly ConditionalWeakTable<ItemDrop.ItemData.SharedData, string> prefabNames =
+            new ConditionalWeakTable<ItemDrop.ItemData.SharedData, string>();
 
         /// <summary>
         /// The item's prefab name (e.g. "Iron"), or null if the game doesn't know it.
@@ -186,7 +188,11 @@ namespace BossGatedPortals
             if (item.m_dropPrefab) name = item.m_dropPrefab.name;
             else if (ObjectDB.instance && ObjectDB.instance.TryGetItemPrefab(item.m_shared, out var prefab) && prefab)
                 name = prefab.name;
-            if (name != null) prefabNames[item.m_shared] = name; // unknown items are asked again later
+            if (name != null) // unknown items are asked again later
+            {
+                prefabNames.Remove(item.m_shared); // Add throws if the key is already there
+                prefabNames.Add(item.m_shared, name);
+            }
             return name;
         }
     }
